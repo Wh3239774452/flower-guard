@@ -1,0 +1,18 @@
+name: FlowerGuard
+options:
+  bundleIdPrefix: com.original
+targets:
+  FlowerGuard:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: .
+        excludes: [".github"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.original.flowerguard
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGNING_ALLOWED: "NO"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: "NO"
