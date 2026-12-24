@@ -10,9 +10,19 @@ jobs:
       - run: xcodegen generate
       - run: xcodebuild -project FlowerGuard.xcodeproj -scheme FlowerGuard -configuration Release -destination 'generic/platform=iOS' -archivePath build/FlowerGuard.xcarchive archive CODE_SIGNING_ALLOWED=NO
       - run: |
+          echo "===== Archive contents ====="
+          find build/FlowerGuard.xcarchive -maxdepth 4 -type f
+          APP="build/FlowerGuard.xcarchive/Products/Applications/FlowerGuard.app"
+          test -d "$APP"
+          test -n "$(ls -A "$APP" | grep -v '^_')"
+          echo "===== App contents ====="
+          find "$APP" -maxdepth 2
+          echo "===== Processed Info.plist ====="
+          plutil -p "$APP/Info.plist"
           mkdir -p Payload
-          cp -R build/FlowerGuard.xcarchive/Products/Applications/FlowerGuard.app Payload/
+          cp -R "$APP" Payload/
           zip -qr FlowerGuard-unsigned.ipa Payload
+          test -s FlowerGuard-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: FlowerGuard
