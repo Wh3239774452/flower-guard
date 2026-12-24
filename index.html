@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>花草守卫战</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:#1b2a16; color:#fff; font-family:system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  h2 { margin:10px 0 6px; }
+  #top { width:min(96vw, 720px); display:flex; justify-content:space-between; align-items:center; padding:6px; }
+  .btn { padding:10px 12px; border:none; border-radius:10px; background:#f2c94c; color:#222; font-weight:bold; margin:4px; }
+  .btn:disabled { opacity:.45; }
+  #wrap { position:relative; width:min(96vw, 720px); }
+  canvas { width:100%; display:block; border-radius:12px; background:#79b851; touch-action:manipulation; }
+  #bar { display:flex; width:min(96vw,720px); flex-wrap:wrap; }
+  #msg { position:absolute; inset:0; display:none; background:rgba(0,0,0,.65); border-radius:12px; flex-direction:column; justify-content:center; align-items:center; }
+  #msg span { font-size:34px; font-weight:bold; }
+</style>
+</head>
+<body>
+<h2>花草守卫战</h2>
+<div id="top">
+  <div>阳光：<b id="sun">50</b></div>
+  <div>第 <b id="wave">1</b> 波</div>
+</div>
+<div id="wrap">
+  <canvas id="cv" width="720" height="400"></canvas>
+  <div id="msg"><span id="msgText"></span><button class="btn" onclick="reset()">再来一局</button></div>
+</div>
+<div id="bar">
+  <button class="btn" id="bSun" onclick="pick('sunflower')">向日葵 50</button>
+  <button class="btn" id="bPea" onclick="pick('pea')">豌豆射手 100</button>
+  <button class="btn" onclick="cancelPick()">取消选择</button>
+</div>
+<p>点卡片 → 点草坪放置；别让僵尸走到左边</p>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const COLS = 9, ROWS = 5, CELL = 72;
+const OX = 36, OY = 36;
+let sun, plants, zombies, peas, selected, spawnTimer, time, over, won, kills, wave;
+
+function reset(){
+  sun = 50; plants = []; zombies = []; peas = [];
+  selected = null; spawnTimer = 0; time = 0; over = false; won = false; kills = 0; wave = 1;
+  document.getElementById('msg').style.display = 'none';
+}
+function pick(t){ selected = t; }
+function cancelPick(){ selected = null; }
+
+function cellPos(c,r){ return {x: OX + c*CELL + CELL/2, y: OY + r*CELL + CELL/2}; }
+
+cv.onclick = e => {
+  if(over || !selected) return;
+  const rect = cv.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * cv.width / rect.width;
+  const my = (e.clientY - rect.top) * cv.height / rect.height;
+  const c = Math.floor((mx - OX) / CELL);
+  const r = Math.floor((my - OY) / CELL);
+  if(c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  if(plants.some(p => p.c === c && p.r === r)) return;
+  const cost = selected === 'sunflower' ? 50 : 100;
+  if(sun < cost) return;
+  sun -= cost;
+  plants.push({type:selected, c, r, cd:0});
+  selected = null;
+};
+
+function spawnZombie(){
+  const r = Math.floor(Math.random()*ROWS);
+  zombies.push({r, x: cv.width + 30, hp: 3, speed: .35 + wave*.05});
+}
+
+function endGame(win){
+  over = true; won = win;
+  document.getElementById('msgText').textContent = win ? '守住啦！' : '失败了…';
+  document.getElementById('msg').style.display = 'flex';
+}
+
+function update(dt){
+  if(over) return;
+  time += dt;
+  spawnTimer -= dt;
+  if(spawnTimer <= 0 && zombies.length < wave + 3){
+    spawnZombie();
+    spawnTimer = Math.max(1.2, 3.5 - wave*.4);
+  }
+  if(time > 60 && !won){ wave = 2; }
+  if(time > 120){ endGame(true); }
+
+  for(const p of plants){
+    p.cd -= dt;
+    const pos = cellPos(p.c,p.r);
+    if(p.type === 'sunflower' && p.cd <= 0){
+      sun += 25; p.cd = 7;
+    }
+    if(p.type === 'pea' && p.cd <= 0){
+      const target = zombies.find(z => z.r === p.r && z.x > pos.x && z.x < cv.width + 20);
+      if(target){
+        peas.push({r:p.r, x:pos.x+20});
+        p.cd = 1.4;
+      }
+    }
+  }
+
+  for(const b of peas){ b.x += 180*dt; }
+  peas = peas.filter(b => b.x < cv.width);
+  for(const b of peas){
+    const z = zombies.find(q => q.r === b.r && Math.abs(q.x - b.x) < 28 && q.hp > 0);
+    if(z){ z.hp--; b.dead = true; if(z.hp <= 0) kills++; }
+  }
+  peas = peas.filter(b => !b.dead);
+  zombies = zombies.filter(z => z.hp > 0);
+
+  for(const z of zombies){
+    z.x -= z.speed * 60 * dt;
+    if(z.x < 20) endGame(false);
+  }
+
+  document.getElementById('sun').textContent = sun;
+  document.getElementById('wave').textContent = wave;
+  document.getElementById('bSun').style.outline = selected === 'sunflower' ? '3px solid #fff' : '';
+  document.getElementById('bPea').style.outline = selected === 'pea' ? '3px solid #fff' : '';
+}
+
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      ctx.fillStyle = (r+c)%2 ? '#6fab48' : '#80c057';
+      ctx.fillRect(OX+c*CELL, OY+r*CELL, CELL, CELL);
+    }
+  }
+  for(const p of plants){
+    const pos = cellPos(p.c,p.r);
+    ctx.beginPath();
+    ctx.fillStyle = p.type === 'sunflower' ? '#ffd84d' : '#3fae4a';
+    ctx.arc(pos.x,pos.y,24,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#5a3';
+    ctx.fillText(p.type === 'sunflower' ? '☀' : '●', pos.x-10, pos.y+8);
+  }
+  for(const b of peas){
+    ctx.fillStyle = '#2f7d32';
+    ctx.beginPath(); ctx.arc(b.x, OY + b.r*CELL + CELL/2, 7, 0, Math.PI*2); ctx.fill();
+  }
+  for(const z of zombies){
+    const y = OY + z.r*CELL + CELL/2;
+    ctx.fillStyle = '#7a8b78';
+    ctx.fillRect(z.x-18,y-26,36,52);
+    ctx.fillStyle = '#222';
+    ctx.fillRect(z.x-8,y-14,5,5); ctx.fillRect(z.x+4,y-14,5,5);
+  }
+}
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min((now-last)/1000, .05); last = now;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
