@@ -2,16 +2,39 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" >
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>花草守卫战</string>
-    <key>CFBundleDisplayName</key><string>花草守卫战</string>
-    <key>CFBundleIdentifier</key><string>com.original.flowerguard</string>
-    <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleVersion</key><string>1</string>
-    <key>UILaunchStoryboardName</key><string></string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+    <key>CFBundleName</key>
+    <string>花草守卫战</string>
+    <key>CFBundleDisplayName</key>
+    <string>花草守卫战</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.original.flowerguard</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>MinimumOSVersion</key>
+    <string>15.0</string>
     <key>UIApplicationSceneManifest</key>
-    <dict><key>UIApplicationSupportsMultipleScenes</key><true/></dict>
-    <key>UIStatusBarHidden</key><false/>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <true/>
+    </dict>
+    <key>UIStatusBarHidden</key>
+    <false/>
     <key>UISupportedInterfaceOrientations</key>
-    <array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <array>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
 </dict>
 </plist>
